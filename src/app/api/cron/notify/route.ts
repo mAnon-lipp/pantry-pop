@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import webpush from 'web-push';
+import { setVapidDetails, sendNotification } from 'web-push';
 
-webpush.setVapidDetails(
+setVapidDetails(
   'mailto:contact@pantrypop.app',
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
   process.env.VAPID_PRIVATE_KEY!
 );
-
 export async function GET(request: Request) {
   // Sécurité : seul Vercel Cron (ou toi avec le secret) peut déclencher cette route
   const authHeader = request.headers.get('authorization');
@@ -64,7 +63,7 @@ export async function GET(request: Request) {
 
     for (const sub of subs) {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           {
             endpoint: sub.endpoint,
             keys: { p256dh: sub.p256dh, auth: sub.auth },

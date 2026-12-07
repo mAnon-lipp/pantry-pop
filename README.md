@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🥫 PantryPop
 
-## Getting Started
+**Le suivi anti-gaspi ultra-rapide pour tes produits ouverts et tes dates courtes.**
 
-First, run the development server:
+PantryPop est une Progressive Web App (PWA) mobile-first conçue pour éviter d'oublier ce qui se périme vite au frigo. Contrairement aux applications d'inventaire lourdes où l'on scanne toutes ses courses, PantryPop se concentre uniquement sur les **produits critiques** : ceux que l'on vient d'ouvrir (crème fraîche, pesto, lait, jambon) ou ceux achetés avec une date limite proche.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## ✨ Fonctionnalités principales
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+* **Scan de code-barres & base Open Food Facts :** Reconnaissance instantanée du produit via la caméra (API native `BarcodeDetector` avec fallback `@zxing/browser`) ou saisie manuelle des chiffres.
+* **Cache partagé intelligent :** Chaque produit scanné est sauvegardé dans un catalogue Supabase commun (`products_catalog`) pour un chargement instantané lors des prochains scans.
+* **Calcul automatique des dates réelles :**
+  * **Produit ouvert :** calcule automatiquement la date limite réelle selon la catégorie du produit (ex. : 3 jours pour la viande/charcuterie, 4 jours pour la crème/yaourt, 30 jours pour les condiments) tout en tenant compte de la DLC emballage si elle est plus proche.
+  * **Produit fermé (date courte) :** saisie rapide via des raccourcis en un tap (`+2j`, `+4j`, `+7j`, `+14j`) ou sélecteur de date.
+* **Actions rapides au pouce :**
+  * **Ouvrir maintenant :** bascule un produit fermé en ouvert et recalcule sa durée de vie à partir du jour même.
+  * **+1j :** repousse la date limite d'une journée si le produit est encore bon.
+  * **Terminé :** retire le produit de la liste une fois consommé.
+* **Alertes Web Push automatiques :** Notification groupée envoyée chaque matin via Vercel Cron lorsqu'un ou plusieurs produits arrivent à expiration le jour même.
+* **Espaces personnels isolés (RLS) :** Connexion rapide par pseudo et mot de passe ; chaque utilisateur dispose de son propre frigo sécurisé.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 🛠️ Stack technique
 
-To learn more about Next.js, take a look at the following resources:
+* **Framework :** Next.js (App Router, TypeScript)
+* **Styles :** Tailwind CSS
+* **Backend & Base de données :** Supabase (PostgreSQL, Auth, Row Level Security)
+* **API externe :** Open Food Facts API v2
+* **Scan caméra :** `BarcodeDetector` API & `@zxing/browser`
+* **Notifications & Automatisation :** Service Worker natif, Web Push (VAPID), Vercel Cron Jobs
+* **Hébergement :** Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🗄️ Architecture de la base de données
 
-## Deploy on Vercel
+Le projet repose sur trois tables principales dans Supabase :
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. `products_catalog` : catalogue partagé des produits scannés (`barcode`, `name`, `brand`, `image_url`, `category_tag`, `default_opened_days`).
+2. `pantry_items` : inventaire personnel de chaque utilisateur (`user_id`, `barcode`, `custom_name`, `status` [`opened` | `closed`], `opened_at`, `dlc_date`, `effective_expiry_date`), protégé par Row Level Security.
+3. `push_subscriptions` : enregistrement des appareils abonnés aux notifications Web Push (`user_id`, `endpoint`, `p256dh`, `auth`).

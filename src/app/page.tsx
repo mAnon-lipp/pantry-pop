@@ -2,9 +2,11 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
+import fridgeArtwork from '@/assets/fridge.svg';
 import { createClient } from '@/lib/supabase/client';
 import { lookupBarcode, type ScannedProduct } from '@/lib/openfoodfacts';
-import { calculateEffectiveExpiry } from '@/lib/shelf-life';
+import { calculateEffectiveExpiry, getDaysRemaining } from '@/lib/shelf-life';
 import BarcodeScanner from '@/components/BarcodeScanner';
 import AddProductDrawer from '@/components/AddProductDrawer';
 import ProductCard, { type PantryItem } from '@/components/ProductCard';
@@ -26,6 +28,7 @@ export default function HomePage() {
   const [scanning, setScanning] = useState(false);
   const [lookingUp, setLookingUp] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [greetingName, setGreetingName] = useState('toi');
   const [drawerProduct, setDrawerProduct] = useState<ScannedProduct | null | undefined>(
     undefined
   );
@@ -41,6 +44,11 @@ export default function HomePage() {
     if (!user) {
       router.push('/login');
       return;
+    }
+
+    const username = user.email?.split('@')[0];
+    if (username) {
+      setGreetingName(username.charAt(0).toUpperCase() + username.slice(1));
     }
 
     const { data } = await supabase
@@ -92,11 +100,10 @@ export default function HomePage() {
     setPushEnabled(true);
   };
 
-  const handleScanSuccess = async (barcode: string) => {
+  const handleScanSuccess = useCallback(async (barcode: string) => {
     setScanning(false);
 
     if (!barcode) {
-      // Ajout manuel (produit sans code-barres)
       setDrawerProduct(null);
       return;
     }
@@ -105,7 +112,6 @@ export default function HomePage() {
     const product = await lookupBarcode(barcode);
     setLookingUp(false);
 
-    // Si trouvé dans Open Food Facts, on pré-remplit ; sinon on ouvre vide avec le code-barres
     setDrawerProduct(
       product ?? {
         barcode,
@@ -115,12 +121,11 @@ export default function HomePage() {
         default_opened_days: 4,
       }
     );
-  };
+  }, []);
 
   const handleMarkOpened = async (item: PantryItem) => {
     const todayStr = new Date().toISOString().split('T')[0];
 
-    // Récupérer la durée par défaut du catalogue si le produit a un code-barres
     let defaultDays = 4;
     if (item.barcode) {
       const { data } = await supabase
@@ -168,82 +173,112 @@ export default function HomePage() {
     await supabase.from('pantry_items').delete().eq('id', id);
   };
 
+  const expiringItem = items.find(
+    (item) => getDaysRemaining(item.effective_expiry_date) <= 0
+  );
+
   return (
-    <main className="min-h-screen bg-stone-50 pb-28">
-      {/* En-tête */}
-      <header className="sticky top-0 z-10 bg-stone-50/90 backdrop-blur-md px-5 py-4 border-b border-stone-200 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-teal-800">PantryPop</h1>
-          <p className="text-xs text-stone-500">
-            {items.length} produit{items.length > 1 ? 's' : ''} à surveiller
-          </p>
+    <main className="mx-auto min-h-screen w-full max-w-3xl bg-pantry-lime px-6 pt-5 pb-28 text-pantry-green">
+      <header className="mb-8 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Image
+            src={fridgeArtwork}
+            alt=""
+            width={48}
+            height={52}
+            priority
+            className="h-auto w-12"
+          />
+          <p className="m-0 text-2xl font-black tracking-tight">PantryPop</p>
         </div>
 
-        <div className="flex items-center gap-3">
-          {!pushEnabled ? (
-            <button
-              onClick={handleEnablePush}
-              className="px-3 py-1.5 rounded-full bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100"
-            >
-              Activer les rappels
-            </button>
-          ) : (
-            <span className="text-xs text-teal-700 font-medium">Rappels actifs</span>
-          )}
-
+        <div className="flex items-center gap-3.5">
           <button
+            type="button"
+            onClick={handleEnablePush}
+            disabled={pushEnabled}
+            className="grid h-14 w-14 place-items-center rounded-full border-2 border-pantry-green bg-pantry-cream text-pantry-green disabled:cursor-default"
+            aria-label={pushEnabled ? 'Rappels activés' : 'Activer les rappels'}
+            title={pushEnabled ? 'Rappels activés' : 'Activer les rappels'}
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
+              <path
+                d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
             onClick={async () => {
               await supabase.auth.signOut();
               router.push('/login');
             }}
-            className="text-xs text-stone-400 hover:text-stone-700"
+            className="border-0 bg-transparent py-2 text-base font-bold text-pantry-green underline underline-offset-2"
           >
-            Déconnexion
+            Quitter
           </button>
         </div>
       </header>
 
-      {/* Liste des produits */}
-      <div className="max-w-md mx-auto p-5 space-y-3">
+      <section aria-labelledby="fridge-title">
+        <p className="mb-2 font-mono text-sm tracking-widest uppercase">
+          {items.length} produit{items.length > 1 ? 's' : ''} surveillé
+          {items.length > 1 ? 's' : ''}
+        </p>
+        <h1 className="mb-6 text-4xl leading-tight font-black tracking-tight md:text-5xl" id="fridge-title">
+          Salut {greetingName},
+        </h1>
+
+        {expiringItem && (
+          <div className="mb-5 rounded-2xl border-2 border-pantry-green bg-pantry-yellow p-4 text-lg leading-relaxed">
+            Le {expiringItem.custom_name} expire aujourd’hui. On commence par lui ?
+          </div>
+        )}
+
         {lookingUp && (
-          <div className="p-4 rounded-2xl bg-teal-50 text-teal-800 text-sm text-center animate-pulse">
+          <div className="mb-5 rounded-2xl border-2 border-pantry-green bg-pantry-yellow p-4 text-lg leading-relaxed" role="status">
             Recherche du produit scanné...
           </div>
         )}
 
         {loading ? (
-          <p className="text-center text-sm text-stone-400 py-12">Chargement...</p>
+          <p className="px-5 py-12 text-center" role="status">Chargement...</p>
         ) : items.length === 0 ? (
-          <div className="text-center py-16 px-4 space-y-2">
-            <p className="font-semibold text-stone-700">Ton frigo est nickel</p>
-            <p className="text-xs text-stone-400">
-              Scanne un produit ouvert ou avec une date courte pour ne pas l&apos;oublier.
+          <div className="px-5 py-12 text-center">
+            <h2 className="mb-2 text-xl font-bold">Ton frigo est nickel</h2>
+            <p className="m-0 text-sm leading-relaxed text-pantry-muted">
+              Scanne un produit ouvert ou avec une date courte pour ne pas
+              l&apos;oublier.
             </p>
           </div>
         ) : (
-          items.map((item) => (
-            <ProductCard
-              key={item.id}
-              item={item}
-              onMarkOpened={handleMarkOpened}
-              onExtendOneDay={handleExtendOneDay}
-              onConsume={handleConsume}
-            />
-          ))
+          <div className="grid gap-3">
+            {items.map((item) => (
+              <ProductCard
+                key={item.id}
+                item={item}
+                onMarkOpened={handleMarkOpened}
+                onExtendOneDay={handleExtendOneDay}
+                onConsume={handleConsume}
+              />
+            ))}
+          </div>
         )}
-      </div>
+      </section>
 
-      {/* Bouton flottant de scan */}
-      <div className="fixed bottom-6 inset-x-0 flex justify-center px-5 z-20">
-        <button
-          onClick={() => setScanning(true)}
-          className="w-full max-w-md py-4 rounded-2xl bg-teal-700 text-white font-semibold shadow-lg shadow-teal-900/20 hover:bg-teal-800 active:scale-[0.99] transition"
-        >
-          + Scanner un produit
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => setScanning(true)}
+        className="fixed right-6 bottom-6 z-20 grid h-20 w-20 place-items-center rounded-full border-4 border-pantry-green bg-pantry-red text-5xl leading-none font-light text-white shadow-lg"
+        aria-label="Ajouter un produit"
+      >
+        +
+      </button>
 
-      {/* Modales */}
       {scanning && (
         <BarcodeScanner
           onScanSuccess={handleScanSuccess}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
 import { calculateEffectiveExpiry } from '@/lib/shelf-life';
 import type { ScannedProduct } from '@/lib/openfoodfacts';
@@ -10,6 +11,8 @@ interface AddProductDrawerProps {
   onClose: () => void;
   onAdded: () => void;
 }
+
+const DAY_OPTIONS = [1, 2, 3, 5, 7];
 
 export default function AddProductDrawer({
   initialProduct,
@@ -25,30 +28,39 @@ export default function AddProductDrawer({
   );
   const [status, setStatus] = useState<'opened' | 'closed'>('opened');
   const [openedDays, setOpenedDays] = useState<number>(
-    initialProduct?.default_opened_days ?? 4
+    initialProduct?.default_opened_days ?? 3
   );
   const [dlcDate, setDlcDate] = useState<string>('');
   const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const supabase = createClient();
 
   const addDaysToToday = (days: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    setDlcDate(d.toISOString().split('T')[0]);
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    setDlcDate(date.toISOString().split('T')[0]);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    if (status === 'closed' && !dlcDate) return;
+    if (status === 'closed' && !dlcDate) {
+      setErrorMsg('Ajoute la date limite pour un produit fermé.');
+      return;
+    }
 
     setSaving(true);
+    setErrorMsg(null);
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user) return;
+    if (!user) {
+      setErrorMsg('Ta session a expiré. Reconnecte-toi pour ajouter ce produit.');
+      setSaving(false);
+      return;
+    }
 
     const effectiveExpiry = calculateEffectiveExpiry({
       status,
@@ -57,7 +69,7 @@ export default function AddProductDrawer({
       dlcDate: dlcDate || null,
     });
 
-    await supabase.from('pantry_items').insert({
+    const { error } = await supabase.from('pantry_items').insert({
       user_id: user.id,
       barcode: initialProduct?.barcode || null,
       custom_name: name.trim(),
@@ -69,138 +81,177 @@ export default function AddProductDrawer({
     });
 
     setSaving(false);
+    if (error) {
+      setErrorMsg('Impossible d’ajouter ce produit. Réessaie dans un instant.');
+      return;
+    }
+
     onAdded();
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+    <div
+      className="fixed inset-0 z-40 flex items-end justify-center bg-pantry-green/60"
+      onClick={onClose}
+    >
       <form
         onSubmit={handleSave}
-        className="w-full max-w-md bg-white rounded-t-3xl p-6 space-y-5 animate-in slide-in-from-bottom"
+        onClick={(event) => event.stopPropagation()}
+        className="max-h-screen w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-pantry-cream px-6 pt-3 pb-6 text-pantry-green"
+        aria-labelledby="add-product-title"
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-stone-900">Ajouter au frigo</h2>
-          <button type="button" onClick={onClose} className="text-sm text-stone-400">
-            Annuler
-          </button>
-        </div>
+        <div className="mx-auto mb-4 h-1 w-12 rounded-full bg-pantry-green" aria-hidden="true" />
+        <h2 className="mb-4 text-3xl leading-tight font-extrabold tracking-tight" id="add-product-title">
+          Ajouter un produit
+        </h2>
 
-        {/* Nom du produit */}
-        <div className="flex items-center gap-3">
-          {initialProduct?.image_url && (
-            <img
+        <div className="flex min-h-20 items-center gap-3 rounded-3xl border-2 border-pantry-green bg-pantry-product p-3">
+          {initialProduct?.image_url ? (
+            <Image
               src={initialProduct.image_url}
-              alt={name}
-              className="w-12 h-12 rounded-xl object-cover border border-stone-200"
+              alt=""
+              width={56}
+              height={56}
+              unoptimized
+              className="h-14 w-14 rounded-2xl object-cover"
             />
+          ) : (
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-pantry-yellow" aria-hidden="true">
+              <svg viewBox="0 0 28 30" className="h-8 w-8">
+                <circle cx="14" cy="19" r="9" className="fill-amber-600" />
+                <path d="M14 10c0-4 2-7 7-8-1 4-3 7-7 8Z" className="fill-pantry-green" />
+              </svg>
+            </div>
           )}
-          <input
-            type="text"
-            required
-            placeholder="Nom du produit (ex: Crème fraîche)"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="flex-1 px-4 py-3 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-teal-700"
-          />
+          <div className="min-w-0 flex-1">
+            <label className="sr-only" htmlFor="product-name">Nom du produit</label>
+            <input
+              id="product-name"
+              type="text"
+              required
+              placeholder="Nom du produit"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="min-h-14 w-full rounded-2xl border-2 border-pantry-green bg-pantry-cream px-4 text-lg font-bold text-pantry-green outline-none focus:ring-2 focus:ring-pantry-green/20"
+            />
+            {initialProduct?.barcode && (
+              <p className="mt-1 mb-0 font-mono text-sm text-stone-600">{initialProduct.barcode}</p>
+            )}
+          </div>
         </div>
 
-        {/* Switch Ouvert vs Fermé */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-stone-100 rounded-2xl">
+        <div className="mt-4 grid grid-cols-2 gap-1 rounded-3xl border-2 border-pantry-green p-1" role="group" aria-label="État du produit">
           <button
             type="button"
+            aria-pressed={status === 'opened'}
             onClick={() => setStatus('opened')}
-            className={`py-2.5 rounded-xl text-sm font-semibold transition ${
+            className={`min-h-12 rounded-2xl border-0 text-base font-bold ${
               status === 'opened'
-                ? 'bg-white text-teal-800 shadow-sm'
-                : 'text-stone-500'
+                ? 'bg-pantry-green text-pantry-cream'
+                : 'bg-transparent text-pantry-green'
             }`}
           >
             Déjà ouvert
           </button>
           <button
             type="button"
+            aria-pressed={status === 'closed'}
             onClick={() => setStatus('closed')}
-            className={`py-2.5 rounded-xl text-sm font-semibold transition ${
+            className={`min-h-12 rounded-2xl border-0 text-base font-bold ${
               status === 'closed'
-                ? 'bg-white text-teal-800 shadow-sm'
-                : 'text-stone-500'
+                ? 'bg-pantry-green text-pantry-cream'
+                : 'bg-transparent text-pantry-green'
             }`}
           >
-            Fermé (date courte)
+            Fermé
           </button>
         </div>
 
-        {status === 'opened' ? (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-stone-500 mb-2">
-                À consommer sous combien de jours ?
+        <div className="mt-4 grid gap-4">
+          {status === 'opened' ? (
+            <div className="grid gap-2">
+              <span className="font-mono text-xs tracking-widest text-pantry-muted uppercase">
+                À consommer sous
+              </span>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Durée après ouverture">
+                {[...new Set([...DAY_OPTIONS, openedDays])]
+                  .sort((a, b) => a - b)
+                  .map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      aria-pressed={openedDays === days}
+                      onClick={() => setOpenedDays(days)}
+                      className={`min-h-12 min-w-12 rounded-2xl border-2 border-pantry-green px-3 font-bold ${
+                        openedDays === days
+                        ? 'bg-pantry-green text-pantry-cream'
+                        : 'bg-transparent text-pantry-green'
+                      }`}
+                    >
+                      {days}j
+                    </button>
+                  ))}
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              <label className="font-mono text-xs tracking-widest text-pantry-muted uppercase" htmlFor="closed-date">
+                Date limite
               </label>
-              <div className="flex gap-2">
-                {[2, 3, 5, 7, 15, 30].map((d) => (
+              <div className="flex gap-2" aria-label="Raccourcis de date">
+                {[2, 4, 7].map((days) => (
                   <button
-                    key={d}
+                    key={days}
                     type="button"
-                    onClick={() => setOpenedDays(d)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-semibold border ${
-                      openedDays === d
-                        ? 'bg-teal-700 text-white border-teal-700'
-                        : 'border-stone-200 text-stone-700'
-                    }`}
+                    aria-label={`Dans ${days} jours`}
+                    onClick={() => addDaysToToday(days)}
+                    className="min-h-12 min-w-12 rounded-2xl border-2 border-pantry-green px-3 font-bold text-pantry-green"
                   >
-                    {d}j
+                    +{days}j
                   </button>
                 ))}
               </div>
+              <input
+                id="closed-date"
+                type="date"
+                required
+                value={dlcDate}
+                min={todayStr}
+                onChange={(e) => setDlcDate(e.target.value)}
+                className="min-h-14 w-full rounded-2xl border-2 border-pantry-green bg-pantry-cream px-4 text-lg text-pantry-green"
+              />
             </div>
+          )}
 
-            <div>
-              <label className="block text-xs font-medium text-stone-500 mb-1">
-                DLC emballage (optionnel, si très proche)
+          {status === 'opened' && (
+            <div className="grid gap-2">
+              <label className="font-mono text-xs tracking-widest text-pantry-muted uppercase" htmlFor="opened-date">
+                Date limite
               </label>
               <input
+                id="opened-date"
                 type="date"
                 value={dlcDate}
                 min={todayStr}
                 onChange={(e) => setDlcDate(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm"
+                className="min-h-14 w-full rounded-2xl border-2 border-pantry-green bg-pantry-cream px-4 text-lg text-pantry-green"
               />
             </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <label className="block text-xs font-medium text-stone-500">
-              Date limite de consommation (DLC)
-            </label>
-            <div className="flex gap-2">
-              {[2, 4, 7, 14].map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => addDaysToToday(d)}
-                  className="flex-1 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200"
-                >
-                  +{d}j
-                </button>
-              ))}
-            </div>
-            <input
-              type="date"
-              required
-              value={dlcDate}
-              min={todayStr}
-              onChange={(e) => setDlcDate(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
-            />
-          </div>
+          )}
+        </div>
+
+        {errorMsg && (
+          <p className="mt-4 rounded-xl border border-pantry-red bg-pantry-error-bg p-3 text-sm text-pantry-error" role="alert">
+            {errorMsg}
+          </p>
         )}
 
         <button
           type="submit"
           disabled={saving}
-          className="w-full py-3.5 rounded-2xl bg-teal-700 text-white font-semibold text-sm hover:bg-teal-800 disabled:opacity-50"
+          className="mt-4 min-h-16 w-full rounded-2xl border-0 bg-pantry-red px-5 py-4 text-xl font-extrabold text-pantry-cream disabled:cursor-wait disabled:opacity-65"
         >
-          {saving ? 'Enregistrement...' : 'Ajouter à ma liste'}
+          {saving ? 'Enregistrement...' : 'Ranger dans le frigo'}
         </button>
       </form>
     </div>

@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
+import fridgeArtwork from '@/assets/fridge.svg';
+import stickerArtwork from '@/assets/sticker.svg';
 import { createClient } from '@/lib/supabase/client';
 
 export default function LoginPage() {
@@ -19,7 +22,6 @@ export default function LoginPage() {
     setLoading(true);
     setErrorMsg(null);
 
-    // Transforme le prénom/pseudo en identifiant technique pour Supabase (zéro mail envoyé)
     const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     if (cleanUsername.length < 2) {
       setErrorMsg('Choisis un pseudo d’au moins 2 lettres.');
@@ -40,8 +42,8 @@ export default function LoginPage() {
         error.message.includes('Invalid login')
           ? 'Pseudo ou mot de passe incorrect.'
           : error.message.includes('already registered')
-          ? 'Ce pseudo est déjà pris.'
-          : error.message
+            ? 'Ce pseudo est déjà pris.'
+            : error.message
       );
       return;
     }
@@ -51,64 +53,128 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-stone-50 p-6">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-8 shadow-sm border border-stone-200">
-        <h1 className="text-2xl font-bold text-teal-800 mb-1">PantryPop</h1>
-        <p className="text-sm text-stone-500 mb-6">
-          {isSignUp ? 'Crée ton frigo en 5 secondes' : 'Accède à ton frigo'}
-        </p>
+    <main className="relative mx-auto flex min-h-screen w-full max-w-3xl flex-col overflow-hidden bg-pantry-lime px-6 pt-7 pb-6 text-pantry-green md:px-12">
+      <Image
+        src={stickerArtwork}
+        alt=""
+        width={150}
+        height={150}
+        priority
+        className="pointer-events-none absolute top-6 right-3 z-0 h-40 w-40"
+      />
+      <Image
+        src={fridgeArtwork}
+        alt=""
+        width={97}
+        height={101}
+        priority
+        className="pointer-events-none absolute top-12 left-6 h-auto w-20"
+      />
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <section className="relative z-10 mt-40 mb-7 md:mt-44" aria-labelledby="login-title">
+        <p className="mb-3 font-mono text-sm tracking-widest uppercase">
+          Frigo partagé · Alertes malin
+        </p>
+        <h1 className="m-0 text-5xl leading-none font-black tracking-tight sm:text-6xl md:text-7xl" id="login-title">
+          PantryPop
+        </h1>
+        <p className="mt-4 mb-0 max-w-xl text-xl leading-relaxed md:text-2xl">
+          Scanne, pose, oublie. On te prévient avant que ça tourne.
+        </p>
+      </section>
+
+      <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5">
+        <div
+          className="grid grid-cols-2 gap-1 rounded-3xl border-2 border-pantry-green bg-pantry-cream p-1"
+          role="group"
+          aria-label="Type d’accès"
+        >
+          <button
+            type="button"
+            aria-pressed={!isSignUp}
+            onClick={() => {
+              setIsSignUp(false);
+              setErrorMsg(null);
+            }}
+            className={`min-h-14 rounded-2xl border-0 text-lg font-bold ${
+              isSignUp
+                ? 'bg-transparent text-pantry-green'
+                : 'bg-pantry-green text-pantry-cream'
+            }`}
+          >
+            Se connecter
+          </button>
+          <button
+            type="button"
+            aria-pressed={isSignUp}
+            onClick={() => {
+              setIsSignUp(true);
+              setErrorMsg(null);
+            }}
+            className={`min-h-14 rounded-2xl border-0 px-2 text-lg font-bold ${
+              isSignUp
+                ? 'bg-pantry-green text-pantry-cream'
+                : 'bg-transparent text-pantry-green'
+            }`}
+          >
+            Créer un espace
+          </button>
+        </div>
+
+        <label className="grid gap-2">
+          <span className="pl-0.5 font-mono text-sm tracking-widest uppercase">
+            Prénom ou pseudo
+          </span>
           <input
             type="text"
             required
             autoCapitalize="none"
             autoCorrect="off"
-            placeholder="Ton prénom ou pseudo (ex: manon)"
+            autoComplete="username"
+            placeholder="Camille"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-teal-700"
+            className="min-h-16 w-full rounded-2xl border-2 border-pantry-green bg-pantry-cream px-5 text-lg text-pantry-green outline-none focus:ring-2 focus:ring-pantry-green/20"
           />
+        </label>
+
+        <label className="grid gap-2">
+          <span className="pl-0.5 font-mono text-sm tracking-widest uppercase">
+            Mot de passe
+          </span>
           <input
             type="password"
             required
             minLength={6}
-            placeholder="Mot de passe (6 caractères min.)"
+            autoComplete={isSignUp ? 'new-password' : 'current-password'}
+            placeholder="6 caractères minimum"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-teal-700"
+            className="min-h-16 w-full rounded-2xl border-2 border-pantry-green bg-pantry-cream px-5 text-lg text-pantry-green outline-none focus:ring-2 focus:ring-pantry-green/20"
           />
+        </label>
 
-          {errorMsg && (
-            <p className="text-xs text-red-600 bg-red-50 p-3 rounded-xl">{errorMsg}</p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-xl bg-teal-700 text-white font-semibold text-sm hover:bg-teal-800 disabled:opacity-50"
+        {errorMsg && (
+          <p
+            className="m-0 rounded-xl border border-pantry-red bg-pantry-error-bg p-3 text-sm text-pantry-error"
+            role="alert"
           >
-            {loading
-              ? 'Chargement...'
-              : isSignUp
-              ? 'Créer mon frigo'
-              : 'Entrer'}
-          </button>
-        </form>
+            {errorMsg}
+          </p>
+        )}
 
         <button
-          type="button"
-          onClick={() => {
-            setIsSignUp(!isSignUp);
-            setErrorMsg(null);
-          }}
-          className="w-full mt-4 text-xs text-stone-500 hover:text-teal-800"
+          type="submit"
+          disabled={loading}
+          className="mt-auto min-h-16 w-full rounded-2xl border-0 bg-pantry-red px-5 py-4 text-xl font-extrabold text-pantry-cream transition hover:brightness-95 active:scale-95 disabled:cursor-wait disabled:opacity-65"
         >
-          {isSignUp
-            ? 'Déjà un frigo ? Se connecter'
-            : 'Première fois ? Créer mon frigo'}
+          {loading
+            ? 'Chargement...'
+            : isSignUp
+              ? 'Créer mon frigo'
+              : 'Ouvrir mon frigo'}
         </button>
-      </div>
+      </form>
     </main>
   );
 }

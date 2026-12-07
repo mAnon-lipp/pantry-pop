@@ -1,26 +1,24 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme {
+  --color-pantry-lime: #a4a92b;
+  --color-pantry-green: #1f2a24;
+  --color-pantry-red: #c8321e;
+  --color-pantry-yellow: #f5d63d;
+  --color-pantry-cream: #faf6ee;
+  --color-pantry-muted: #59645b;
+  --color-pantry-urgent: #fae2db;
+  --color-pantry-soon: #f3edc5;
+  --color-pantry-later: #e7ebc7;
+  --color-pantry-icon-later: #c8d36c;
+  --color-pantry-icon-soon: #dadd8e;
+  --color-pantry-dark-scanner: #192313;
+  --color-pantry-viewfinder: #2b3c1c;
+  --color-pantry-caption: #c9cdbd;
+  --color-pantry-input-border: #444a3a;
+  --color-pantry-product: #efebc4;
+  --color-pantry-apple: #8d971a;
+  --color-pantry-badge: #f0ebc9;
+  --color-pantry-error: #842617;
+  --color-pantry-error-bg: #fae2db;
 }

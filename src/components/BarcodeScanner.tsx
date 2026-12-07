@@ -42,7 +42,6 @@ export default function BarcodeScanner({ onScanSuccess, onClose }: BarcodeScanne
         video.srcObject = stream;
         await video.play();
 
-        // 1. Priorité à l'API native du navigateur (ultra-rapide sur Android/Chrome)
         if ('BarcodeDetector' in window) {
           // @ts-expect-error BarcodeDetector n'est pas encore dans les types TS standard
           const detector = new window.BarcodeDetector({
@@ -65,12 +64,9 @@ export default function BarcodeScanner({ onScanSuccess, onClose }: BarcodeScanne
 
           detectLoop();
         } else {
-          // 2. Fallback ZXing moderne pour Safari / iOS / Firefox
           const reader = new BrowserMultiFormatReader();
           zxingControls = await reader.decodeFromVideoElement(video, (result) => {
-            if (result) {
-              triggerSuccess(result.getText());
-            }
+            if (result) triggerSuccess(result.getText());
           });
         }
       } catch {
@@ -88,69 +84,78 @@ export default function BarcodeScanner({ onScanSuccess, onClose }: BarcodeScanne
   }, [onScanSuccess]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col justify-between p-5 text-white">
-      <div className="flex justify-between items-center">
-        <span className="font-semibold text-base">Scanner un produit</span>
+    <main className="fixed inset-0 z-50 mx-auto flex min-h-screen w-full max-w-3xl flex-col bg-pantry-dark-scanner p-6 text-pantry-cream">
+      <header className="relative flex min-h-14 items-center justify-center">
         <button
+          type="button"
           onClick={onClose}
-          className="px-4 py-1.5 rounded-full bg-white/15 text-sm font-medium"
+          className="absolute left-0 grid h-12 w-12 place-items-center rounded-full border-2 border-pantry-cream bg-transparent text-3xl font-light text-pantry-cream"
+          aria-label="Fermer le scanner"
         >
-          Fermer
+          ×
         </button>
-      </div>
+        <p className="m-0 text-base font-bold tracking-widest">SCANNER</p>
+      </header>
 
-      <div className="w-full max-w-sm mx-auto flex flex-col items-center my-auto relative">
-        {error ? (
-          <div className="bg-red-500/20 border border-red-400 text-red-100 p-4 rounded-2xl text-sm text-center">
+      <h1 className="mt-8 mb-5 text-4xl leading-tight font-black tracking-tight sm:text-5xl">
+        Vise le code-barres
+      </h1>
+
+      <div className="relative mx-auto aspect-square w-full max-w-xl overflow-hidden rounded-3xl bg-pantry-viewfinder">
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          className="h-full w-full object-cover"
+          aria-label="Aperçu de la caméra"
+        />
+        <div className="pointer-events-none absolute inset-6 flex items-center" aria-hidden="true">
+          <div className="absolute inset-0 rounded-3xl border-4 border-dashed border-pantry-yellow" />
+          <div className="z-10 mx-6 h-1 w-full rounded-full bg-pantry-red" />
+        </div>
+        {error && (
+          <p className="absolute right-4 bottom-4 left-4 z-20 rounded-xl bg-pantry-dark-scanner/90 p-3 text-center text-sm" role="alert">
             {error}
-          </div>
-        ) : (
-          <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-stone-900">
-            <video
-              ref={videoRef}
-              playsInline
-              muted
-              className="w-full h-full object-cover"
-            />
-            {/* Viseur visuel purement décoratif (ne restreint pas la zone de détection) */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="w-64 h-32 border-2 border-teal-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
-            </div>
-          </div>
+          </p>
         )}
       </div>
 
-      <div className="w-full max-w-sm mx-auto space-y-2.5">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (manualCode.trim()) onScanSuccess(manualCode.trim());
-          }}
-          className="flex gap-2"
-        >
-          <input
-            type="text"
-            inputMode="numeric"
-            placeholder="Ou tape les chiffres (ex: 7622210449283)"
-            value={manualCode}
-            onChange={(e) => setManualCode(e.target.value)}
-            className="flex-1 px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-stone-400 focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="px-4 py-2.5 rounded-xl bg-teal-600 text-sm font-semibold"
-          >
-            OK
-          </button>
-        </form>
+      <p className="my-4 text-center font-mono text-sm tracking-widest text-pantry-caption uppercase">
+        Cadre le code, ça se lit tout seul
+      </p>
+      <p className="mb-2 font-mono text-sm tracking-widest text-pantry-caption uppercase">
+        Ou tape les chiffres
+      </p>
 
-        <button
-          onClick={() => onScanSuccess('')}
-          className="w-full py-3 rounded-xl bg-white text-stone-900 font-semibold text-sm"
-        >
-          Produit frais / Sans code-barres
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (manualCode.trim()) onScanSuccess(manualCode.trim());
+        }}
+        className="flex gap-2"
+      >
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="3017620422003"
+          value={manualCode}
+          onChange={(e) => setManualCode(e.target.value)}
+          className="min-h-14 min-w-0 flex-1 rounded-2xl border-2 border-pantry-input-border bg-pantry-cream px-4 text-lg text-pantry-green outline-none focus:ring-2 focus:ring-pantry-yellow"
+          aria-label="Code-barres"
+        />
+        <button type="submit" className="min-h-14 min-w-16 rounded-2xl border-0 bg-pantry-yellow px-4 text-lg font-extrabold text-pantry-green">
+          OK
         </button>
-      </div>
-    </div>
+      </form>
+
+      <button
+        type="button"
+        onClick={() => onScanSuccess('')}
+        className="mt-auto min-h-16 w-full rounded-2xl border-2 border-pantry-cream bg-transparent px-4 text-lg font-bold text-pantry-cream"
+      >
+        Produit frais, sans code-barres
+      </button>
+    </main>
   );
 }

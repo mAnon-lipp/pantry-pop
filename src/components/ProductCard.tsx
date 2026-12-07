@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { getDaysRemaining } from '@/lib/shelf-life';
 
 export interface PantryItem {
@@ -27,78 +28,93 @@ export default function ProductCard({
   onConsume,
 }: ProductCardProps) {
   const daysLeft = getDaysRemaining(item.effective_expiry_date);
-
-  const getBadgeStyle = () => {
-    if (daysLeft < 0) return 'bg-red-100 text-red-800 border-red-200';
-    if (daysLeft === 0) return 'bg-red-100 text-red-800 border-red-200';
-    if (daysLeft <= 2) return 'bg-amber-100 text-amber-800 border-amber-200';
-    return 'bg-emerald-50 text-emerald-800 border-emerald-200';
-  };
-
-  const getCountdownLabel = () => {
-    if (daysLeft < 0) return `Dépassé (${Math.abs(daysLeft)}j)`;
-    if (daysLeft === 0) return "Aujourd'hui";
-    if (daysLeft === 1) return 'Demain';
-    return `Dans ${daysLeft} jours`;
-  };
+  const tone =
+    daysLeft <= 0 ? 'urgent' : daysLeft <= 2 ? 'soon' : 'later';
+  const countdownLabel =
+    daysLeft < 0
+      ? 'Dépassé'
+      : daysLeft === 0
+        ? "Aujourd’hui"
+        : `J-${daysLeft}`;
+  const cardTone = {
+    urgent: 'bg-pantry-urgent',
+    soon: 'bg-pantry-soon',
+    later: 'bg-pantry-later',
+  }[tone];
+  const iconTone = {
+    urgent: 'bg-pantry-red',
+    soon: 'bg-pantry-icon-soon',
+    later: 'bg-pantry-icon-later',
+  }[tone];
+  const fruitTone = {
+    urgent: 'text-pantry-cream',
+    soon: 'text-white',
+    later: 'text-pantry-apple',
+  }[tone];
+  const badgeTone = {
+    urgent: 'bg-pantry-red text-white',
+    soon: 'bg-pantry-yellow text-pantry-green',
+    later: 'bg-pantry-badge text-pantry-green',
+  }[tone];
 
   return (
-    <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs flex flex-col gap-3">
-      <div className="flex items-center gap-3">
+    <article className={`rounded-3xl border-2 border-pantry-green p-4 ${cardTone}`}>
+      <div className="flex min-w-0 items-center gap-3">
         {item.image_url ? (
-          <img
+          <Image
             src={item.image_url}
-            alt={item.custom_name}
-            className="w-12 h-12 rounded-xl object-cover border border-stone-100 shrink-0"
+            alt=""
+            width={54}
+            height={54}
+            unoptimized
+            className="h-14 w-14 shrink-0 rounded-2xl object-cover"
           />
         ) : (
-          <div className="w-12 h-12 rounded-xl bg-stone-100 flex items-center justify-center text-stone-400 text-xs font-bold shrink-0">
-            {item.custom_name.slice(0, 2).toUpperCase()}
+          <div className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${iconTone}`} aria-hidden="true">
+            <svg viewBox="0 0 28 30" className={`h-8 w-8 ${fruitTone}`}>
+              <circle cx="14" cy="19" r="9" fill="currentColor" />
+              <path d="M14 10c0-4 2-7 7-8-1 4-3 7-7 8Z" className="fill-pantry-green" />
+            </svg>
           </div>
         )}
 
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-stone-900 text-sm truncate">
-            {item.custom_name}
-          </h3>
-          <div className="flex items-center gap-2 mt-1">
-            <span
-              className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${getBadgeStyle()}`}
-            >
-              {getCountdownLabel()}
-            </span>
-            <span className="text-xs text-stone-400">
-              {item.status === 'opened' ? 'Ouvert' : 'Fermé'}
-            </span>
-          </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 truncate text-lg font-extrabold">{item.custom_name}</h2>
+          <p className="mt-1 mb-0 text-sm tracking-wide text-pantry-muted uppercase">
+            {item.status === 'opened' ? 'Ouvert' : 'Fermé'}
+          </p>
         </div>
+
+        <span className={`shrink-0 rounded-full px-3 py-2 font-mono text-sm font-bold ${badgeTone}`}>
+          {countdownLabel}
+        </span>
       </div>
 
-      {/* Actions rapides */}
-      <div className="flex items-center gap-2 pt-1 border-t border-stone-100">
-        {item.status === 'closed' && (
-          <button
-            onClick={() => onMarkOpened(item)}
-            className="flex-1 py-2 rounded-xl bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100"
-          >
-            Ouvrir maintenant
-          </button>
-        )}
-
+      <div className="mt-3 flex gap-2" aria-label={`Actions pour ${item.custom_name}`}>
         <button
-          onClick={() => onExtendOneDay(item)}
-          className="px-3 py-2 rounded-xl bg-stone-100 text-stone-700 text-xs font-semibold hover:bg-stone-200"
-        >
-          +1j
-        </button>
-
-        <button
+          type="button"
+          className="min-h-12 flex-1 rounded-2xl border-2 border-pantry-green bg-pantry-green px-3 text-sm font-bold text-pantry-cream"
           onClick={() => onConsume(item.id)}
-          className="flex-1 py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800"
         >
           Terminé
         </button>
+        <button
+          type="button"
+          className="min-h-12 rounded-2xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green"
+          onClick={() => onExtendOneDay(item)}
+        >
+          +1j
+        </button>
+        {item.status === 'closed' && (
+          <button
+            type="button"
+            className="min-h-12 flex-1 rounded-2xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green"
+            onClick={() => onMarkOpened(item)}
+          >
+            Ouvrir
+          </button>
+        )}
       </div>
-    </div>
+    </article>
   );
 }

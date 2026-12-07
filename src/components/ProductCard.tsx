@@ -60,7 +60,7 @@ export default function ProductCard({
   }[tone];
 
   return (
-    <article className={`rounded-3xl border-2 border-pantry-green p-3 ${cardTone}`}>
+    <article className={`w-full min-w-0 rounded-3xl border-2 border-pantry-green p-3 ${cardTone}`}>
       <div className="flex min-w-0 items-center gap-3">
         {item.image_url ? (
           <Image
@@ -69,11 +69,11 @@ export default function ProductCard({
             width={54}
             height={54}
             unoptimized
-            className="h-12 w-12 shrink-0 rounded-xl object-cover sm:h-14 sm:w-14 sm:rounded-2xl"
+            className="h-12 w-12 shrink-0 rounded-2xl object-cover"
           />
         ) : (
-          <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl ${iconTone}`} aria-hidden="true">
-            <svg viewBox="0 0 28 30" className={`h-7 w-7 sm:h-8 sm:w-8 ${fruitTone}`}>
+          <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${iconTone}`} aria-hidden="true">
+            <svg viewBox="0 0 28 30" className={`h-7 w-7 ${fruitTone}`}>
               <circle cx="14" cy="19" r="9" fill="currentColor" />
               <path d="M14 10c0-4 2-7 7-8-1 4-3 7-7 8Z" className="fill-pantry-green" />
             </svg>
@@ -81,14 +81,14 @@ export default function ProductCard({
         )}
 
         <div className="min-w-0 flex-1">
-          <h2 className="m-0 truncate text-base font-extrabold sm:text-lg">{item.custom_name}</h2>
-          <p className="mt-1 mb-0 text-xs tracking-wide text-pantry-muted uppercase sm:text-sm">
+          <h2 className="m-0 truncate text-base font-extrabold">{item.custom_name}</h2>
+          <p className="m-0 text-xs tracking-wide text-pantry-muted uppercase">
             {item.status === 'opened' ? 'Ouvert' : 'Fermé'}
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <span className={`rounded-full px-2 py-1 font-mono text-xs font-bold sm:px-3 sm:py-2 sm:text-sm ${badgeTone}`}>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className={`rounded-full px-2 py-1 font-mono text-xs font-bold ${badgeTone}`}>
             {countdownLabel}
           </span>
           <button
@@ -97,13 +97,13 @@ export default function ProductCard({
             aria-expanded={expanded}
             aria-controls={`product-actions-${item.id}`}
             onClick={() => setExpanded((current) => !current)}
-            className="grid h-7 w-7 place-items-center rounded-full border border-pantry-green bg-transparent text-pantry-green sm:h-8 sm:w-8"
+            className="grid h-7 w-7 place-items-center rounded-full border border-pantry-green bg-transparent text-pantry-green"
           >
             <svg
               viewBox="0 0 20 20"
               fill="none"
               aria-hidden="true"
-              className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
+              className={`h-3 w-3 transition-transform ${expanded ? 'rotate-180' : ''}`}
             >
               <path
                 d="m5 7.5 5 5 5-5"
@@ -120,20 +120,20 @@ export default function ProductCard({
       {expanded && (
         <div
           id={`product-actions-${item.id}`}
-          className="mt-3 flex gap-2"
+          className="mt-2 flex gap-2"
           role="group"
           aria-label={`Actions pour ${item.custom_name}`}
         >
           <button
             type="button"
-            className="min-h-10 flex-1 rounded-xl border-2 border-pantry-green bg-pantry-green px-3 text-sm font-bold text-pantry-cream sm:min-h-12 sm:rounded-2xl"
+            className="min-h-10 flex-1 rounded-xl border-2 border-pantry-green bg-pantry-green px-3 text-sm font-bold text-pantry-cream"
             onClick={() => onConsume(item.id)}
           >
             Terminé
           </button>
           <button
             type="button"
-            className="min-h-10 rounded-xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green sm:min-h-12 sm:rounded-2xl"
+            className="min-h-10 rounded-xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green"
             onClick={() => onExtendOneDay(item)}
           >
             +1j
@@ -141,7 +141,7 @@ export default function ProductCard({
           {item.status === 'closed' && (
             <button
               type="button"
-              className="min-h-10 flex-1 rounded-xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green sm:min-h-12 sm:rounded-2xl"
+              className="min-h-10 flex-1 rounded-xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green"
               onClick={() => onMarkOpened(item)}
             >
               Ouvrir

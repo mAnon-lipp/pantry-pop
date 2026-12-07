@@ -178,26 +178,26 @@ export default function HomePage() {
   );
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-3xl bg-pantry-lime px-4 pt-5 pb-28 text-pantry-green sm:px-6">
-      <header className="mb-8 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <main className="mx-auto min-h-screen w-full min-w-0 max-w-3xl bg-pantry-lime px-3 pt-4 pb-24 text-pantry-green sm:px-6 sm:pt-5">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-2 sm:mb-8 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Image
             src={fridgeArtwork}
             alt=""
             width={48}
             height={52}
             priority
-            className="h-auto w-12"
+            className="h-auto w-10 sm:w-12"
           />
-          <p className="m-0 text-2xl font-black tracking-tight">PantryPop</p>
+          <p className="m-0 text-xl font-black tracking-tight sm:text-2xl">PantryPop</p>
         </div>
 
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-2 sm:gap-3.5">
           <button
             type="button"
             onClick={handleEnablePush}
             disabled={pushEnabled}
-            className="grid h-14 w-14 place-items-center rounded-full border-2 border-pantry-green bg-pantry-cream text-pantry-green disabled:cursor-default"
+            className="grid h-10 w-10 place-items-center rounded-full border-2 border-pantry-green bg-pantry-cream text-pantry-green disabled:cursor-default sm:h-14 sm:w-14"
             aria-label={pushEnabled ? 'Rappels activés' : 'Activer les rappels'}
             title={pushEnabled ? 'Rappels activés' : 'Activer les rappels'}
           >
@@ -229,7 +229,7 @@ export default function HomePage() {
           {items.length} produit{items.length > 1 ? 's' : ''} surveillé
           {items.length > 1 ? 's' : ''}
         </p>
-        <h1 className="mb-6 text-4xl leading-tight font-black tracking-tight md:text-5xl" id="fridge-title">
+        <h1 className="mb-6 text-3xl leading-tight font-black tracking-tight sm:text-4xl md:text-5xl" id="fridge-title">
           Salut {greetingName},
         </h1>
 
@@ -256,7 +256,7 @@ export default function HomePage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-2">
             {items.map((item) => (
               <ProductCard
                 key={item.id}
@@ -273,10 +273,22 @@ export default function HomePage() {
       <button
         type="button"
         onClick={() => setScanning(true)}
-        className="fixed right-6 bottom-6 z-20 grid h-20 w-20 place-items-center rounded-full border-4 border-pantry-green bg-pantry-red text-5xl leading-none font-light text-white shadow-lg"
+        className="fixed right-4 bottom-4 z-50 grid h-14 w-14 place-items-center rounded-full border-4 border-pantry-green bg-pantry-red text-white shadow-lg sm:right-6 sm:bottom-6 sm:h-20 sm:w-20"
         aria-label="Ajouter un produit"
       >
-        +
+        <svg
+          aria-hidden="true"
+          className="h-7 w-7 sm:h-8 sm:w-8"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M12 5v14M5 12h14"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
       </button>
 
       {scanning && (

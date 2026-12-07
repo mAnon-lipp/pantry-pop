@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
 import { getDaysRemaining } from '@/lib/shelf-life';
 
@@ -28,6 +29,7 @@ export default function ProductCard({
   onConsume,
 }: ProductCardProps) {
   const daysLeft = getDaysRemaining(item.effective_expiry_date);
+  const [expanded, setExpanded] = useState(daysLeft <= 0);
   const tone =
     daysLeft <= 0 ? 'urgent' : daysLeft <= 2 ? 'soon' : 'later';
   const countdownLabel =
@@ -58,7 +60,7 @@ export default function ProductCard({
   }[tone];
 
   return (
-    <article className={`rounded-3xl border-2 border-pantry-green p-4 ${cardTone}`}>
+    <article className={`rounded-3xl border-2 border-pantry-green p-3 ${cardTone}`}>
       <div className="flex min-w-0 items-center gap-3">
         {item.image_url ? (
           <Image
@@ -67,11 +69,11 @@ export default function ProductCard({
             width={54}
             height={54}
             unoptimized
-            className="h-14 w-14 shrink-0 rounded-2xl object-cover"
+            className="h-12 w-12 shrink-0 rounded-xl object-cover sm:h-14 sm:w-14 sm:rounded-2xl"
           />
         ) : (
-          <div className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${iconTone}`} aria-hidden="true">
-            <svg viewBox="0 0 28 30" className={`h-8 w-8 ${fruitTone}`}>
+          <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl ${iconTone}`} aria-hidden="true">
+            <svg viewBox="0 0 28 30" className={`h-7 w-7 sm:h-8 sm:w-8 ${fruitTone}`}>
               <circle cx="14" cy="19" r="9" fill="currentColor" />
               <path d="M14 10c0-4 2-7 7-8-1 4-3 7-7 8Z" className="fill-pantry-green" />
             </svg>
@@ -79,42 +81,74 @@ export default function ProductCard({
         )}
 
         <div className="min-w-0 flex-1">
-          <h2 className="m-0 truncate text-lg font-extrabold">{item.custom_name}</h2>
-          <p className="mt-1 mb-0 text-sm tracking-wide text-pantry-muted uppercase">
+          <h2 className="m-0 truncate text-base font-extrabold sm:text-lg">{item.custom_name}</h2>
+          <p className="mt-1 mb-0 text-xs tracking-wide text-pantry-muted uppercase sm:text-sm">
             {item.status === 'opened' ? 'Ouvert' : 'Fermé'}
           </p>
         </div>
 
-        <span className={`shrink-0 rounded-full px-3 py-2 font-mono text-sm font-bold ${badgeTone}`}>
-          {countdownLabel}
-        </span>
-      </div>
-
-      <div className="mt-3 flex gap-2" aria-label={`Actions pour ${item.custom_name}`}>
-        <button
-          type="button"
-          className="min-h-12 flex-1 rounded-2xl border-2 border-pantry-green bg-pantry-green px-3 text-sm font-bold text-pantry-cream"
-          onClick={() => onConsume(item.id)}
-        >
-          Terminé
-        </button>
-        <button
-          type="button"
-          className="min-h-12 rounded-2xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green"
-          onClick={() => onExtendOneDay(item)}
-        >
-          +1j
-        </button>
-        {item.status === 'closed' && (
+        <div className="flex shrink-0 items-center gap-2">
+          <span className={`rounded-full px-2 py-1 font-mono text-xs font-bold sm:px-3 sm:py-2 sm:text-sm ${badgeTone}`}>
+            {countdownLabel}
+          </span>
           <button
             type="button"
-            className="min-h-12 flex-1 rounded-2xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green"
-            onClick={() => onMarkOpened(item)}
+            aria-label={`${expanded ? 'Masquer' : 'Afficher'} les actions pour ${item.custom_name}`}
+            aria-expanded={expanded}
+            aria-controls={`product-actions-${item.id}`}
+            onClick={() => setExpanded((current) => !current)}
+            className="grid h-7 w-7 place-items-center rounded-full border border-pantry-green bg-transparent text-pantry-green sm:h-8 sm:w-8"
           >
-            Ouvrir
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+              className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
+            >
+              <path
+                d="m5 7.5 5 5 5-5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
-        )}
+        </div>
       </div>
+
+      {expanded && (
+        <div
+          id={`product-actions-${item.id}`}
+          className="mt-3 flex gap-2"
+          role="group"
+          aria-label={`Actions pour ${item.custom_name}`}
+        >
+          <button
+            type="button"
+            className="min-h-10 flex-1 rounded-xl border-2 border-pantry-green bg-pantry-green px-3 text-sm font-bold text-pantry-cream sm:min-h-12 sm:rounded-2xl"
+            onClick={() => onConsume(item.id)}
+          >
+            Terminé
+          </button>
+          <button
+            type="button"
+            className="min-h-10 rounded-xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green sm:min-h-12 sm:rounded-2xl"
+            onClick={() => onExtendOneDay(item)}
+          >
+            +1j
+          </button>
+          {item.status === 'closed' && (
+            <button
+              type="button"
+              className="min-h-10 flex-1 rounded-xl border-2 border-pantry-green bg-transparent px-3 text-sm font-bold text-pantry-green sm:min-h-12 sm:rounded-2xl"
+              onClick={() => onMarkOpened(item)}
+            >
+              Ouvrir
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 }

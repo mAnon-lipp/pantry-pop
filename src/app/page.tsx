@@ -178,7 +178,7 @@ export default function HomePage() {
   );
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-3xl bg-pantry-lime px-6 pt-5 pb-28 text-pantry-green">
+    <main className="mx-auto min-h-screen w-full max-w-3xl bg-pantry-lime px-4 pt-5 pb-28 text-pantry-green sm:px-6">
       <header className="mb-8 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Image

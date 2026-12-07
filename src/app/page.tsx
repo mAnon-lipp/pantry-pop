@@ -132,7 +132,7 @@ export default function HomePage() {
         .from('products_catalog')
         .select('default_opened_days')
         .eq('barcode', item.barcode)
-        .single();
+        .maybeSingle();
       if (data?.default_opened_days) defaultDays = data.default_opened_days;
     }
 

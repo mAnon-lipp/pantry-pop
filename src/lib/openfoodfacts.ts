@@ -12,12 +12,12 @@ export interface ScannedProduct {
 export async function lookupBarcode(barcode: string): Promise<ScannedProduct | null> {
   const supabase = createClient();
 
-  // 1. Vérifier dans le cache Supabase
+  // 1. Vérifier dans le cache Supabase (maybeSingle évite le 406 si absent)
   const { data: cached } = await supabase
     .from('products_catalog')
     .select('*')
     .eq('barcode', barcode)
-    .single();
+    .maybeSingle();
 
   if (cached) {
     return {
